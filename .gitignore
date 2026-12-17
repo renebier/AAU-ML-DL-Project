@@ -1,0 +1,25 @@
+# Python / environment
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Secrets (WANDB_API_KEY etc.)
+.env
+
+# Data: downloaded by scripts/download_data.sh, not committed
+data/
+
+# Experiment tracking and outputs
+wandb/
+weave/
+checkpoints/
+outputs/
+*.pt
+*.pth
+*.ckpt
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
