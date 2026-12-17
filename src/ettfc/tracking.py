@@ -89,6 +89,24 @@ def log_eval(run, result: EvalResult, prefix: str, tables: bool = False) -> None
     })
 
 
+def log_split_comparison(run, results: dict[str, EvalResult]) -> None:
+    """Final train/val/test metrics side by side: a table plus bar-chart panels.
+
+    The per-split values also stay in the run summary (via ``log_eval``), which is
+    what the project's runs table and cross-run panels use.
+    """
+    table = wandb.Table(
+        columns=["split", "mse", "mae", "ot_mse", "ot_mae", "n_windows"],
+        data=[[s, r.mse, r.mae, r.ot_mse, r.ot_mae, r.n_windows] for s, r in results.items()],
+    )
+    run.log({
+        "splits/metrics": table,
+        "splits/mse": wandb.plot.bar(table, "split", "mse", title="MSE by split (all variables)"),
+        "splits/mae": wandb.plot.bar(table, "split", "mae", title="MAE by split (all variables)"),
+        "splits/ot_mse": wandb.plot.bar(table, "split", "ot_mse", title="MSE by split (OT only)"),
+    })
+
+
 @torch.no_grad()
 def log_forecast_plots(
     run,

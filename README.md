@@ -7,7 +7,7 @@ Given the last L=96 hours of all 7 ETTh1 variables, forecast the next
 T ∈ {96, 192, 336, 720} hours. Models: least-squares baseline, DLinear,
 PatchTST, SegRNN (final model), plus an ablation study on SegRNN.
 
-**W&B project:** _TODO: add public link_
+**W&B project:** [W&B Project](https://forge.coreweave.com/profile/aau-mdldl-etth?shareProfileType=copy)
 
 ## Setup
 

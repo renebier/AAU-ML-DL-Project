@@ -139,6 +139,11 @@ def build_datasets(
     return ETTData(scaler=scaler, datasets=datasets, seq_len=seq_len, pred_len=pred_len)
 
 
+def eval_loader(dataset: WindowDataset, batch_size: int = 256) -> DataLoader:
+    """Ordered loader over every window of a split, for evaluation (including the train split)."""
+    return DataLoader(dataset, batch_size=batch_size, shuffle=False, drop_last=False)
+
+
 def build_loaders(
     data: ETTData, batch_size: int = 32, seed: int = 0, num_workers: int = 0
 ) -> dict[str, DataLoader]:

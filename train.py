@@ -12,16 +12,15 @@ from __future__ import annotations
 import argparse
 import time
 
-from ettfc.data import build_datasets, build_loaders
+from ettfc.data import SPLITS, build_datasets, eval_loader
 from ettfc.metrics import evaluate
 from ettfc.models.baselines import CLOSED_FORM
-from ettfc.tracking import init_run, log_eval, log_forecast_plots
+from ettfc.tracking import init_run, log_eval, log_forecast_plots, log_split_comparison
 from ettfc.utils import get_device, load_config, set_seed
 
 
 def run_closed_form(cfg: dict, use_wandb: bool) -> dict:
     data = build_datasets(cfg["seq_len"], cfg["pred_len"])
-    loaders = build_loaders(data, batch_size=cfg.get("batch_size", 256), seed=cfg["seed"])
     run = init_run(cfg, enabled=use_wandb)
 
     t0 = time.perf_counter()
@@ -30,9 +29,10 @@ def run_closed_form(cfg: dict, use_wandb: bool) -> dict:
     run.summary["n_params"] = model.n_params
 
     results = {}
-    for split in ("val", "test"):
-        results[split] = evaluate(model, loaders[split])
+    for split in SPLITS:  # train, val, test: every window, in order
+        results[split] = evaluate(model, eval_loader(data.datasets[split], cfg.get("batch_size", 256)))
         log_eval(run, results[split], split, tables=split == "test")
+    log_split_comparison(run, results)
     log_forecast_plots(run, model, data.datasets["test"], data.scaler)
     run.finish()
     return results
@@ -41,8 +41,8 @@ def run_closed_form(cfg: dict, use_wandb: bool) -> dict:
 def train_neural(cfg: dict, use_wandb: bool) -> dict:
     # TODO (next step, DLinear): model from config, Adam, early stopping on val/mse,
     # per-epoch W&B logging (epoch, train/loss, val/mse, val/mae, lr), gradient
-    # clipping, checkpoints incl. the W&B run id, then the same evaluate/log_eval
-    # calls as run_closed_form.
+    # clipping, checkpoints incl. the W&B run id; then, with the best checkpoint,
+    # the same final evaluate/log_eval/log_split_comparison calls as run_closed_form.
     raise NotImplementedError(f"gradient-trained model {cfg['model']!r} not implemented yet")
 
 
@@ -67,8 +67,8 @@ def main() -> None:
             set_seed(seed)
             fn = run_closed_form if cfg["model"] in CLOSED_FORM else train_neural
             res = fn(cfg, use_wandb=not args.no_wandb)
-            v, t = res["val"], res["test"]
-            print(f"{cfg['model']:>8} T={T:<4} seed={seed}  val MSE {v.mse:.3f}  "
+            tr, v, t = res["train"], res["val"], res["test"]
+            print(f"{cfg['model']:>8} T={T:<4} seed={seed}  train MSE {tr.mse:.3f}  val MSE {v.mse:.3f}  "
                   f"test MSE {t.mse:.3f} MAE {t.mae:.3f}  OT MSE {t.ot_mse:.3f} MAE {t.ot_mae:.3f}  "
                   f"({t.n_windows} test windows)")
 
