@@ -1,0 +1,10 @@
+# Closed-form baseline: predict the training mean (0 on z-scored data)
+model: mean
+stage: baseline
+seq_len: 96
+pred_lens: [96, 192, 336, 720]
+seeds: [0]          # deterministic, one seed is enough
+batch_size: 256     # evaluation only
+wandb:
+  entity: aau-mdldl-etth
+  project: etth1-forecasting
